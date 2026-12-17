@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 IoT Control</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+.panel {
+  max-width: 650px;
+  margin: 30px auto;
+  padding: 25px;
+  background: #1e293b;
+  border-radius: 15px;
+}
+
+h1 { text-align: center; }
+
+.estado {
+  text-align: center;
+  padding: 12px;
+  background: #0f172a;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border: none;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border: none;
+  border-radius: 7px;
+  background: #0d9488;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover { background: #0f766e; }
+
+.registro {
+  background: #0f172a;
+  padding: 15px;
+  border-radius: 8px;
+  min-height: 65px;
+  overflow-wrap: anywhere;
+}
+
+small { color: #94a3b8; }
+</style>
+</head>
+
+<body>
+<div class="panel">
+
+<h1>ESP32 IoT CONTROL</h1>
+<p style="text-align:center">
+Panel de control remoto
+</p>
+
+<div class="estado">
+Estado MQTT:
+<strong id="estado" style="color:orange">
+CONECTANDO...
+</strong>
+</div>
+
+<h3>Enviar mensaje a OLED</h3>
+
+<input
+ id="mensaje"
+ type="text"
+ maxlength="512"
+ placeholder="Escribe tu mensaje aquí">
+
+<button onclick="enviarMensaje()">
+ENVIAR MENSAJE
+</button>
+
+<h3>Registro de comunicación</h3>
+
+<div class="registro" id="registro">
+Esperando conexión...
+</div>
+
+<br>
+<small>ESP32 - HiveMQ MQTT</small>
+
+</div>
+
+<script>
+const servidor = "wss://broker.hivemq.com:8884/mqtt";
+
+const topico = "jcprueba/esp32/mensaje";
+
+const cliente = mqtt.connect(servidor, {
+  clientId: "WebESP32_" +
+    Math.random().toString(16).substring(2, 10),
+  clean: true,
+  connectTimeout: 15000,
+  reconnectPeriod: 3000
+});
+
+const estado = document.getElementById("estado");
+const registro = document.getElementById("registro");
+
+cliente.on("connect", () => {
+  estado.textContent = "CONECTADO";
+  estado.style.color = "#22c55e";
+  registro.textContent = "Conectado al servidor MQTT";
+});
+
+cliente.on("reconnect", () => {
+  estado.textContent = "RECONECTANDO...";
+  estado.style.color = "orange";
+});
+
+cliente.on("offline", () => {
+  estado.textContent = "DESCONECTADO";
+  estado.style.color = "#ef4444";
+});
+
+cliente.on("error", (error) => {
+  registro.textContent = "Error: " + error.message;
+});
+
+function enviarMensaje() {
+  const mensaje =
+    document.getElementById("mensaje").value.trim();
+
+  if (!mensaje) {
+    registro.textContent = "Escribe un mensaje";
+    return;
+  }
+
+  if (!cliente.connected) {
+    registro.textContent = "MQTT no está conectado";
+    return;
+  }
+
+  cliente.publish(topico, mensaje, { qos: 0 }, (error) => {
+    if (error) {
+      registro.textContent = "Error al enviar";
+    } else {
+      registro.textContent =
+        "Mensaje enviado: " + mensaje;
+    }
+  });
+}
+</script>
+
+</body>
+</html>
